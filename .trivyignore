@@ -1,0 +1,4 @@
+# No active exception: every fixable HIGH/CRITICAL CVE was removed by upgrading.
+# If an unreachable CVE without a fix persists, add an entry with an expiry date
+# and a justification, for example:
+# CVE-2026-XXXX exp:2027-03-31 # unreachable: no multipart endpoint; compensating control: ...
