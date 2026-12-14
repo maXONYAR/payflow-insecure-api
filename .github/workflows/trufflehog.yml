@@ -1,0 +1,29 @@
+name: Secret Scan (TruffleHog)
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+jobs:
+  trufflehog:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: TruffleHog (verified, event range)
+        uses: trufflesecurity/trufflehog@main
+        with:
+          # The action already adds --fail; repeating it makes trufflehog exit with an error.
+          extra_args: --only-verified
+
+      - name: TruffleHog (all commits)
+        run: |
+          docker run --rm -v "$PWD:/repo" trufflesecurity/trufflehog:latest \
+            git file:///repo --only-verified --fail

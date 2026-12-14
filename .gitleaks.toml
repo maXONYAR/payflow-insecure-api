@@ -1,0 +1,7 @@
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Fake unit-test fixture key in tests/test_api.py only"
+regexTarget = "secret"
+regexes = ['''^sk_test_51PayFlowUnitTestMockKey0+$''']
