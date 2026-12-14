@@ -1,14 +1,14 @@
 # 📑 Security Architecture Decisions & Triage Log (`payflow-insecure-api`)
 
-**Author(s):** *(Your Name(s))*  
+**Author(s):** Chady LABIB & maXONYAR  
 **Target Length:** 1 page maximum — concise, factual, and technical.
 
 ---
 
 ## 1. Secret Management — Gitleaks, TruffleHog & Revocation
-* **Secrets purged via `git-filter-repo`:** *(list cleaned files/commits in `.env` and `app/config.py`)*
-* **TruffleHog active verification proof (temporary live secret + revocation):** *(document the temporary zero-privilege secret tested, verified detection, immediate revocation, return to `0 verified`, and why revocation always takes priority over history rewriting)*
-* **`.gitleaks.toml` allowlist rationale:** *(justify scoping the allowlist strictly to the test fixture in `tests/test_api.py`)*
+* **Secrets purged via `git-filter-repo`:** the `.env` file introduced by `feat: add staging environment config for payment gateway` was removed from every commit (`--path .env --invert-paths`). Historical values of `JWT_SIGNING_KEY` and `STRIPE_WEBHOOK_SECRET` in `app/config.py`, plus the `.env` AWS/Stripe/Anthropic/database values, were replaced with `***REMOVED***` (`--replace-text`). `git log --all -- .env` is empty; the old keys are not reachable in history. `app/config.py` now reads `os.getenv("JWT_SIGNING_KEY")` / `os.getenv("STRIPE_WEBHOOK_SECRET")`.
+* **TruffleHog active verification proof (temporary live secret + revocation):** a temporary classic GitHub PAT was committed to a throwaway local repository outside this project. `trufflehog git file:///repo --only-verified` reported `DetectorName: Github`, `Verified: true`. The PAT was revoked immediately through the GitHub credential revocation API (`POST https://api.github.com/credentials/revoke`, HTTP 202); a subsequent `GET /user` returned 401, and re-running TruffleHog on the same repository produced 0 verified secrets. The throwaway repository was deleted and the token was never committed here. Revocation takes priority over history rewriting because a pushed secret must be treated as compromised immediately; rewriting Git history does not un-leak it.
+* **`.gitleaks.toml` allowlist rationale:** the allowlist is a regex anchored on the exact fake fixture `sk_test_51PayFlowUnitTestMockKey0+` used only by `tests/test_api.py` — not a `paths` allowlist. Any other real secret added to that file would still be detected. After the purge, `gitleaks detect --source .` scans all history and reports 0 leaks; only the deliberate test fixture is tolerated.
 
 ---
 
