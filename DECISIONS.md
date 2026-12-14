@@ -19,8 +19,8 @@
 ---
 
 ## 3. SCA — Direct vs. Transitive Dependencies & Reachability
-* **Concrete example from this repository:** *(e.g. `fastapi` → `starlette`, `requests` → `urllib3`)*
-* **Reachability assessment methodology:** *(how to verify whether a vulnerable function is actually reachable at runtime)*
+* **Concrete example from this repository:** `fastapi==0.109.0` pulls `starlette==0.35.1` as a transitive dependency (absent from `requirements.txt`). That version is affected by CVE-2024-47874 (multipart DoS, fixed in 0.40.0). Trivy FS on `requirements.txt` only sees the direct pins (urllib3 1.26.16: 7 HIGH; python-multipart 0.0.6: 5 HIGH); it does not resolve the transitive graph. `urllib3` is both a direct pin and a transitive dependency of `requests`, so it is visible.
+* **Reachability assessment methodology:** confirm the dependency edge with `pip show starlette` / `pipdeptree`, then search the code for the vulnerable entry point (multipart/form-data handlers). The app only exposes JSON and query endpoints, so the vulnerable Starlette multipart parser is not reachable today. I upgraded `fastapi` anyway (to 0.168.0, pulling Starlette 1.10.0) because a fix exists; no `.trivyignore` exception is needed.
 
 ---
 
