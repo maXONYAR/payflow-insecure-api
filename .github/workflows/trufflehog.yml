@@ -20,7 +20,8 @@ jobs:
       - name: TruffleHog (verified, event range)
         uses: trufflesecurity/trufflehog@main
         with:
-          extra_args: --only-verified --fail
+          # The action already adds --fail; repeating it makes trufflehog exit with an error.
+          extra_args: --only-verified
 
       - name: TruffleHog (all commits)
         run: |
