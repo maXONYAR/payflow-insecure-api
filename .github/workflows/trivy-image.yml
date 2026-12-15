@@ -1,0 +1,54 @@
+name: Container Scan (Trivy Image)
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  trivy-image:
+    name: Build and scan container image
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Build image
+        run: docker build --pull -t payflow-insecure-api:${{ github.sha }} .
+
+      - name: Verify hardening (non-root, no shell, app responds read-only)
+        env:
+          IMAGE: payflow-insecure-api:${{ github.sha }}
+        run: |
+          test "$(docker inspect -f '{{.Config.User}}' "$IMAGE")" = "65532:65532"
+          if docker run --rm --entrypoint /bin/sh "$IMAGE" -c true; then
+            echo "A shell is present in the image"; exit 1
+          fi
+          docker run -d --name api --read-only --tmpfs /tmp -p 8000:8000 "$IMAGE"
+          curl --fail --retry 10 --retry-delay 1 --retry-all-errors http://127.0.0.1:8000/health
+          docker rm -f api
+
+      # Actions epinglees par SHA : les tags de trivy-action ont ete detournes en mars 2026
+      - name: Trivy image scan (quality gate)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: image
+          image-ref: payflow-insecure-api:${{ github.sha }}
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+          format: sarif
+          output: trivy-image.sarif
+          limit-severities-for-sarif: true
+
+      - name: Upload SARIF to GitHub Security
+        if: always() && hashFiles('trivy-image.sarif') != ''
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4
+        with:
+          sarif_file: trivy-image.sarif
+          category: trivy-image

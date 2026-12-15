@@ -1,0 +1,8 @@
+{
+  "_comment": "Analyse manuelle du code de DEPART (app/*.py). Cle = nom du paquet. A revoir si le code change.",
+  "jinja2": "Jamais importe dans app/ : aucun template rendu.",
+  "requests": "Jamais importe dans app/ : l'API n'emet aucun appel HTTP sortant.",
+  "urllib3": "Jamais importe dans app/ (utilise seulement par requests, lui-meme inutilise).",
+  "python-multipart": "Aucun endpoint Form() ou File() : le parseur multipart n'est jamais appele.",
+  "pytest": "Outil de test : exclu de l'image de production par le Dockerfile."
+}
